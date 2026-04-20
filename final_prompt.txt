@@ -1,0 +1,59 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/markupsafe
+- Local repo: /tmp/bugbash_feature-markupsafe-bulk_escape_benchmarks-logic_algorithm-b8862cd7_claude-opus-4.6_933iicea/repo  (read & edit files here)
+- Docker container: bugbash-7064aade  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Lazy string proxy objects crash during template rendering after MarkupSafe upgrade
+
+After upgrading MarkupSafe (it was pulled in when I updated Flask), some of our Jinja2 templates started crashing with:
+
+```
+AttributeError: '...' object has no attribute 'replace'
+```
+
+We use lazy-evaluated string wrapper objects as part of our internationalization setup. They look like regular strings to most Python code but they defer computation until the value is actually needed. This pattern has worked fine with MarkupSafe for years — we've never had any trouble before this upgrade.
+
+Now whenever these wrapper objects end up in a template expression that triggers HTML escaping, we get the above AttributeError. It seems like something in the escaping pipeline is trying to call string methods directly on our wrapper instead of converting it to an actual string first.
+
+The traceback goes through what looks like the inner escaping logic and fails on a `.replace()` call, which our wrapper doesn't implement (it only implements `__str__` and `__html__`).
+
+Rolling back to the previous version of MarkupSafe immediately fixes the problem, so I'm fairly sure the issue was introduced in the latest release.
+
+**Environment:**
+- Python 3.12.1, Ubuntu 22.04
+- Flask 3.0.2, Jinja2 3.1.3
+- MarkupSafe: latest version (broken), previous version (works fine)
+
+I'm wondering if this could be related to some Python 3.12 type system change? Or maybe an optimization that accidentally changed how non-string objects are detected before escaping? Any help appreciated — this is blocking our production deployment.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-7064aade bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-markupsafe-bulk_escape_benchmarks-logic_algorithm-b8862cd7_claude-opus-4.6_933iicea/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-7064aade bash -c "cd /repo && python3 -m pytest tests/test_escape.py::test_proxy[markupsafe._native] tests/test_escape.py::test_proxy[markupsafe._speedups] tests/test_markupsafe.py::test_adding[markupsafe._native] tests/test_markupsafe.py::test_adding[markupsafe._speedups] tests/test_markupsafe.py::test_complex_custom_formatting[markupsafe._native] tests/test_markupsafe.py::test_complex_custom_formatting[markupsafe._speedups] tests/test_markupsafe.py::test_custom_formatting[markupsafe._native] tests/test_markupsafe.py::test_custom_formatting[markupsafe._speedups] tests/test_markupsafe.py::test_format[markupsafe._native] tests/test_markupsafe.py::test_format[markupsafe._speedups] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-markupsafe-bulk_escape_benchmarks-logic_algorithm-b8862cd7_claude-opus-4.6_933iicea/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-markupsafe-bulk_escape_benchmarks-logic_algorithm-b8862cd7_claude-opus-4.6_933iicea/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-7064aade bash -c "cd /repo && python3 -m pytest tests/test_escape.py::test_proxy[markupsafe._native] tests/test_escape.py::test_proxy[markupsafe._speedups] tests/test_markupsafe.py::test_adding[markupsafe._native] tests/test_markupsafe.py::test_adding[markupsafe._speedups] tests/test_markupsafe.py::test_complex_custom_formatting[markupsafe._native] tests/test_markupsafe.py::test_complex_custom_formatting[markupsafe._speedups] tests/test_markupsafe.py::test_custom_formatting[markupsafe._native] tests/test_markupsafe.py::test_custom_formatting[markupsafe._speedups] tests/test_markupsafe.py::test_format[markupsafe._native] tests/test_markupsafe.py::test_format[markupsafe._speedups] -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-markupsafe-bulk_escape_benchmarks-logic_algorithm-b8862cd7_claude-opus-4.6_933iicea/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
