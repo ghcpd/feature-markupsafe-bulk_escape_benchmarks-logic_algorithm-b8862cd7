@@ -5,6 +5,7 @@ import typing as t
 import pytest
 
 from markupsafe import escape
+from markupsafe import escape_bulk
 from markupsafe import Markup
 
 
@@ -53,6 +54,11 @@ def test_proxy() -> None:
     assert p.__class__ is str
     assert isinstance(p, str)
     assert escape(p) == Markup("test")
+
+
+def test_bulk_proxy() -> None:
+    p = Proxy("test")
+    assert escape_bulk([p]) == [Markup("test")]
 
 
 class ReferenceStr(str):
