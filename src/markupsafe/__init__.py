@@ -32,15 +32,10 @@ def escape(s: t.Any, /) -> Markup:
     :param s: An object to be converted to a string and escaped.
     :return: A :class:`Markup` string with the escaped text.
     """
-    # Fast path for string instances — skip __html__ check and conversion
-    # overhead when we already have a string value.
-    if isinstance(s, str):
-        return Markup(_escape_inner(s))
-
     if hasattr(s, "__html__"):
         return Markup(s.__html__())
 
-    return Markup(_escape_inner(str(s)))
+    return Markup(_escape_inner(s if type(s) is str else str(s)))
 
 
 def escape_bulk(items: cabc.Iterable[t.Any], /) -> list[Markup]:
@@ -61,12 +56,10 @@ def escape_bulk(items: cabc.Iterable[t.Any], /) -> list[Markup]:
     result: list[Markup] = []
 
     for item in items:
-        if isinstance(item, str):
-            result.append(Markup(inner(item)))
-        elif hasattr(item, "__html__"):
+        if hasattr(item, "__html__"):
             result.append(Markup(item.__html__()))
         else:
-            result.append(Markup(inner(str(item))))
+            result.append(Markup(inner(item if type(item) is str else str(item))))
 
     return result
 
